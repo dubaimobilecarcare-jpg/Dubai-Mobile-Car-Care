@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Dubai Mobile Car Service</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+  <style>
+    body { font-family: 'Roboto', sans-serif; margin:0; }
+    #checkout-form { padding:20px; height:100vh; overflow-y:auto; }
+    .input-field > input, select { font-size:14px !important; }
+    #map { height:100vh; width:100%; }
+  </style>
+</head>
+<body>
+<div class="row" style="margin:0;">
+  <div class="col s12 m4 l3" id="checkout-form">
+    <h5>Car Service Request</h5>
+    <div class="input-field"><input id="client-name" type="text"><label>Client Name</label></div>
+    <div class="input-field"><input id="phone-number" type="text"><label>Phone Number</label></div>
+    <div class="input-field"><input id="address-autocomplete" type="text"><label>Address</label></div>
+    <div class="input-field"><input id="apt-suite" type="text"><label>Apt/Suite (optional)</label></div>
+    <div class="input-field"><input id="city" type="text"><label>City</label></div>
+    <div class="input-field"><input id="state-province" type="text"><label>State/Province</label></div>
+    <div class="input-field"><input id="zip-postal-code" type="text"><label>Zip/Postal code</label></div>
+    <div class="input-field"><input id="country" type="text"><label>Country</label></div>
+    <div class="input-field"><input id="car-issue" type="text"><label>Car Issue</label></div>
+    <div class="input-field"><input id="preferred-time" type="text"><label>Preferred Time</label></div>
+    <div class="input-field">
+      <select id="emergency">
+        <option value="" disabled selected>Emergency?</option>
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+      <label>Emergency?</label>
+    </div>
+    <div class="input-field">
+      <label for="car-image">Upload Car Issue Image</label>
+      <input type="file" id="car-image" accept="image/*">
+    </div>
+    <button class="btn waves-effect waves-light blue" id="sendWhatsapp">Send via WhatsApp</button>
+  </div>
+  <div class="col s12 m8 l9"><div id="map"></div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  M.AutoInit();
+});
+
+let map, marker, autocomplete;
+function initMap() {
+  const dubai = {lat: 25.276987, lng: 55.296249}; // مركز دبي
+  map = new google.maps.Map(document.getElementById('map'), {center: dubai, zoom:11});
+  marker = new google.maps.Marker({map: map, position: dubai, draggable:true});
+  const geocoder = new google.maps.Geocoder();
+
+  const addressInput = document.getElementById('address-autocomplete');
+  const aptSuiteInput = document.getElementById('apt-suite');
+  const cityInput = document.getElementById('city');
+  const stateInput = document.getElementById('state-province');
+  const zipInput = document.getElementById('zip-postal-code');
+  const countryInput = document.getElementById('country');
+
+  autocomplete = new google.maps.places.Autocomplete(addressInput, {componentRestrictions:{country:'AE'}});
+  autocomplete.addListener('place_changed', () => {
+    const place = autocomplete.getPlace();
+    if(!place.geometry) return;
+    map.setCenter(place.geometry.location);
+    marker.setPosition(place.geometry.location);
+    fillAddress(place);
+  });
+
+  marker.addListener('dragend', () => {
+    geocoder.geocode({location: marker.getPosition()}, (results, status) => {
+      if(status==='OK' && results[0]) fillAddress(results[0]);
+    });
+  });
+
+  function fillAddress(place){
+    aptSuiteInput.value = '';
+    cityInput.value = '';
+    stateInput.value = '';
+    zipInput.value = '';
+    countryInput.value = '';
+
+    if(place.address_components){
+      place.address_components.forEach(comp=>{
+        if(comp.types.includes('locality')) cityInput.value = comp.long_name;
+        if(comp.types.includes('administrative_area_level_1')) stateInput.value = comp.short_name;
+        if(comp.types.includes('postal_code')) zipInput.value = comp.long_name;
+        if(comp.types.includes('country')) countryInput.value = comp.long_name;
+      });
+    }
+    M.updateTextFields();
+  }
+}
+
+// WhatsApp send
+document.getElementById('sendWhatsapp').addEventListener('click', () => {
+  const name = document.getElementById('client-name').value;
+  const phone = document.getElementById('phone-number').value;
+  const address = document.getElementById('address-autocomplete').value;
+  const apt = document.getElementById('apt-suite').value;
+  const city = document.getElementById('city').value;
+  const state = document.getElementById('state-province').value;
+  const zip = document.getElementById('zip-postal-code').value;
+  const country = document.getElementById('country').value;
+  const issue = document.getElementById('car-issue').value;
+  const time = document.getElementById('preferred-time').value;
+  const emergency = document.getElementById('emergency').value;
+  const imageInput = document.getElementById('car-image');
+  let imageText = imageInput.files[0] ? imageInput.files[0].name : "No Image";
+
+  const message = `Car Service Request:
+Name: ${name}
+Phone: ${phone}
+Address: ${address} ${apt}, ${city}, ${state}, ${zip}, ${country}
+Issue: ${issue}
+Preferred Time: ${time}
+Emergency: ${emergency}
+Image: ${imageText}`;
+
+  const whatsappURL = `https://wa.me/971XXXXXXXXX?text=${encodeURIComponent(message)}`;
+  window.open(whatsappURL,'_blank');
+});
+</script>
+
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBc3DxQ2d5dokXqSsbb5mNWWLmTMLtOO8w&libraries=places&callback=initMap" async defer></script>
+</body>
+</html>
